@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -12,9 +12,14 @@ const stateDiffScript = join(root, 'references', 'state-diff.js');
 const networkClusterScript = join(root, 'references', 'network-cluster.js');
 const browserValidationScript = join(root, 'scripts', 'validate-browser-helpers.mjs');
 
+const project = realpathSync(mkdtempSync(join(tmpdir(), 'replication-test-')));
+const audit = join(project, 'audit');
+mkdirSync(audit, {mode:0o700});
+process.on('exit', () => rmSync(project, {recursive:true, force:true}));
+
 function runNode(args, options = {}) {
   return spawnSync(process.execPath, args, {
-    cwd: root,
+    cwd: project,
     encoding: 'utf8',
     ...options,
   });
@@ -43,7 +48,7 @@ function checkJsSyntax() {
 }
 
 function checkCoverageReadsAppendedInventorySections() {
-  const dir = mkdtempSync(join(tmpdir(), 'website-replication-skill-'));
+  const dir = mkdtempSync(join(audit, 'website-replication-skill-'));
   const inventoryPath = join(dir, 'inventory.md');
 
   writeFileSync(
@@ -78,7 +83,7 @@ function inventory(rows) {
 }
 
 function checkCoverageRejectsFalseConfidence() {
-  const dir = mkdtempSync(join(tmpdir(), 'website-replication-coverage-'));
+  const dir = mkdtempSync(join(audit, 'website-replication-coverage-'));
   try {
     const falseBlocked = join(dir, 'false-blocked.md');
     writeFileSync(falseBlocked, inventory([
@@ -171,7 +176,7 @@ function checkCoverageRejectsFalseConfidence() {
 }
 
 function checkStateDiffDetectsMovementAndInvalidInput() {
-  const dir = mkdtempSync(join(tmpdir(), 'website-replication-state-'));
+  const dir = mkdtempSync(join(audit, 'website-replication-state-'));
   try {
     const before = join(dir, 'before.md');
     const after = join(dir, 'after.md');
@@ -196,7 +201,7 @@ function checkStateDiffDetectsMovementAndInvalidInput() {
 }
 
 function checkNetworkClusterHandlesRealtimeAndRedactsPaths() {
-  const dir = mkdtempSync(join(tmpdir(), 'website-replication-network-'));
+  const dir = mkdtempSync(join(audit, 'website-replication-network-'));
   try {
     const requests = join(dir, 'requests.txt');
     writeFileSync(requests, [
@@ -257,6 +262,7 @@ function checkMetadataAndSkillContracts() {
 
   const agentMetadata = readFileSync(join(root, 'agents', 'openai.yaml'), 'utf8');
   assert(!/^name:/m.test(agentMetadata) && !/^version:/m.test(agentMetadata), 'agents/openai.yaml should contain only supported top-level schema fields');
+  assert(agentMetadata.includes('allow_implicit_invocation: false'), 'explicit invocation required');
   assert(agentMetadata.includes('interface:') && agentMetadata.includes('policy:'), 'agents/openai.yaml should retain interface and invocation policy');
 
 }
@@ -290,7 +296,11 @@ function checkDocumentationSafetyContracts() {
   assert(!skill.includes('evidence/interactive-inventory.md'), 'SKILL.md should use the canonical ignored inventory path');
   assert(skill.includes('retain its `hookName` outside page state') && !skill.includes('__interactiveInventoryMeta.hookName'), 'SKILL.md should keep enumeration hook identity outside page-writable state');
 
-  const inventoryResult = runNode([coverageScript, join(root, 'references', 'inventory-template.md')]);
+  const template = join(root, 'references', 'inventory-template.md');
+  assert(runNode([coverageScript,template]).status !== 0, 'outside audit root must be rejected');
+  const copy = join(audit, 'template.md');
+  writeFileSync(copy,readFileSync(template));
+  const inventoryResult = runNode([coverageScript, copy]);
   assert(inventoryResult.status === 0, `inventory template example should pass its own default coverage gate\n${inventoryResult.stdout}${inventoryResult.stderr}`);
 }
 

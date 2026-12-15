@@ -11,7 +11,7 @@ Load this reference only when an audit hits one of these conditions.
 | Enumeration reports `TRUNCATED` | The row or byte cap was reached | Narrow `rootSelector`, split the surface into regions, and enumerate each region. Never use truncated evidence for complete coverage. |
 | Cache hit but live UI differs from the screenshot | Redesign inside the cache window | Force a fresh capture and record the previous capture date in `MANIFEST.md`. |
 | No Fetch/XHR request appears for a remote action | WebSocket, SSE, or beacon transport | Inspect all network types, including WS frames. Record the observed transport. |
-| A feature requires authentication | Behavior is behind login | Use an approved existing browser session or a fresh dedicated profile in which the user logs in directly. Never copy a browser profile or accept credentials, cookies, tokens, session exports, or magic links. |
+| A feature requires authentication | Behavior is behind login | Use a fresh dedicated test profile in which the user logs in directly. Never copy a browser profile or accept credentials, cookies, tokens, session exports, or magic links. |
 | Coverage is below its configured threshold | Scope is incomplete | Return to unprobed inventory IDs. The validator fails below threshold even when blockers are documented; blocker reports remain research-only. |
 | Reflection finds no concrete misses | Existing report content has saturated review | Select the first three unticked items in `parity-checklist.md` and probe them. |
 | Regions have names but no relationship | Layout labels replaced responsibilities | Rewrite them as input/config, output/result, history/restore, and gating/auth; fill ownership, events, and updates. |
@@ -28,7 +28,7 @@ The DOM helpers, `network-cluster.js`, and `coverage.js` enforce a 50 KB output 
 
 | High-cost output | Required mitigation |
 | --- | --- |
-| Raw `outerHTML` | Save to an ignored file; reference its path; never return it to context. |
+| Raw `outerHTML` | Do not capture or save raw HTML. Use the structural snapshot. |
 | Long page text | Prefer an accessibility snapshot or `dom-distill.js`. |
 | Large interactive inventories | Scope by region; the hard ceiling is 500 rows and 50 KB. |
 | Repeated full inventories | Keep each complete state table in the evidence file with a new `startIndex`; load only metadata, diffs, and counts into context. |

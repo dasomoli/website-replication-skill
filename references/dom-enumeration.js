@@ -4,7 +4,7 @@
 // interactive element on the current page. Run in DevTools console, or via
 // a browser-MCP eval call (Chrome MCP / Playwright MCP / Claude Preview).
 //
-// Output: bounded markdown stashed at window.__interactiveInventory and
+// Output: bounded markdown
 //         returned as `{ output, counts, hookInstalled, hookName }`. Retain
 //         `hookName` outside page state for scoped/repeated runs.
 //
@@ -13,7 +13,7 @@
 //   2. Eval this file's contents; retain the returned `hookName` outside page state.
 //   3. For an agent-selected scoped/repeated run, call:
 //      window[hookName]({ rootSelector: '#region', startIndex: 12 });
-//   4. Read window.__interactiveInventory; paste into
+//   4. Use the returned output; paste into
 //      audit/<site-slug>/snapshots/<date>/<page-slug>-inventory.md.
 //
 // The script is intentionally framework-agnostic and side-effect-free
@@ -32,7 +32,7 @@ function enumerateInteractive({
   limit = Number.isFinite(requestedLimit)
     ? Math.max(1, Math.min(HARD_ROW_LIMIT, Math.floor(requestedLimit)))
     : HARD_ROW_LIMIT;
-  rootSelector = typeof rootSelector === 'string' && rootSelector.length <= 200 ? rootSelector : 'body';
+
   includeOffscreen = includeOffscreen === true;
 
   const SELECTORS = [
@@ -65,10 +65,10 @@ function enumerateInteractive({
     'summary',
   ];
 
-  let root = document.body;
-  try {
-    root = document.querySelector(rootSelector) || document.body;
-  } catch (_) {}
+  if (typeof rootSelector !== 'string' || !rootSelector.trim() || rootSelector.length > 200) throw Error('Invalid scope');
+  const matches = document.querySelectorAll(rootSelector);
+  if (matches.length !== 1) throw Error('Scope must identify exactly one element');
+  const root = matches[0];
   const found = new Set();
 
   // Pass 1: explicit selectors.
@@ -138,7 +138,7 @@ function enumerateInteractive({
   function isSafeSelectorIdentity(value) {
     const text = String(value || '');
     if (!text || text.length > 80) return false;
-    if (/[|`\r\n]/.test(text)) return false;
+    if (!/^[a-zA-Z0-9_.: -]+$/.test(text)) return false;
     if (/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(text)) return false;
     if (/(?:https?|wss?):|[?&]/i.test(text)) return false;
     if (/\b(?:token|session|auth|key|secret|password)[=:_-]/i.test(text)) return false;
@@ -193,7 +193,9 @@ function enumerateInteractive({
       .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
       .replace(/\b(token|session|auth|key)=([^\s&]+)/gi, '$1=[redacted]')
       .replace(/\b[A-Za-z0-9_-]{24,}\b/g, '[redacted-token]')
-      .replace(/[|`]/g, '/')
+      .replace(/https?:\/\/[^\s]+/gi, '[link]')
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu,' ')
+      .replace(/[<>\[\]()!`|]/g, '/')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, maxLength);
@@ -241,7 +243,7 @@ function enumerateInteractive({
     visibleCandidates++;
     if (rows.length >= limit) continue;
 
-    const text = (el.textContent || '').trim().replace(/\s+/g, ' ');
+    const text = ''; // avoid arbitrary child text and editable contents
     const label =
       el.getAttribute('aria-label') ||
       el.getAttribute('title') ||
@@ -334,15 +336,6 @@ function enumerateInteractive({
     emitted: rows.length,
     truncated: rows.length < visibleCandidates,
   };
-  try { window.__interactiveInventory = out; } catch (_) {}
-  try {
-    window.__interactiveInventoryMeta = {
-      bytes: localResult.bytes,
-      candidates: localResult.candidates,
-      emitted: localResult.emitted,
-      truncated: localResult.truncated,
-    };
-  } catch (_) {}
   return localResult;
 }
 

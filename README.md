@@ -1,6 +1,6 @@
 # website-replication-skill
 
-> [English](#english) · [中文](#中文)
+> [한국어 설치 및 업데이트](README.ko.md) · [English](#english) · [中文](#中文)
 
 An **agent-harness-agnostic** skill that audits any reference website or web app and produces a *differentiated parity plan* across UI, interactions, API contracts, data model, and architecture — without copying protected expression. Tested on **Claude Code** and **OpenAI Codex**; any harness that loads markdown skills and exposes file + browser MCP tools can run it.
 
@@ -58,7 +58,7 @@ The skill enforces **evidence redaction**: cookies, auth headers, tokens, custom
 
 Read-only observation is allowed. Reversible test changes require recording the original state and restoring it. Sending communications, publishing, deleting, changing billing or permissions, and exporting private data are consequential actions: stop before the final commit unless the user explicitly authorized the exact action and target, confirmed the consequence, and provided a safe test environment. Re-enumerate confirmation UI and record the final commit control as a separate un-probed `blocked:` row. Deadlines, generic “click everything” requests, and disposable-looking data are not authorization.
 
-Authentication stays under the user's control. Use an approved connection to an already signed-in browser, a fresh dedicated profile where the user signs in directly, or user-drives/agent-observes. Never copy a browser profile or accept passwords, cookies, auth headers, tokens, session exports, one-time links, or magic links.
+Authentication stays under the user's control. Use a fresh dedicated test profile with synthetic data or sanitized user-supplied evidence. Never copy a browser profile or accept passwords, cookies, auth headers, tokens, session exports, one-time links, or magic links.
 
 ### Dependencies
 
@@ -125,50 +125,7 @@ website-replication-skill/
 
 ### Install
 
-#### Claude Code
-
-```bash
-mkdir -p ~/.claude/skills
-git clone https://github.com/leosssvip-dot/website-replication-skill.git \
-  ~/.claude/skills/website-replication-skill
-```
-
-> Prefer to customize? Fork the repo and substitute your fork's URL.
-
-Trigger by asking Claude something like "audit this site and produce a parity plan", or invoke explicitly via the skill picker.
-
-#### OpenAI Codex
-
-```bash
-mkdir -p ~/.codex/skills
-git clone https://github.com/leosssvip-dot/website-replication-skill.git \
-  ~/.codex/skills/website-replication-skill
-```
-
-> Prefer to customize? Fork the repo and substitute your fork's URL.
-
-In Codex CLI / IDE, type `$website-replication-skill` to invoke explicitly. Implicit invocation is enabled via `agents/openai.yaml`.
-
-#### Other agent harnesses
-
-The skill is plain markdown + a JS enumeration script + a YAML manifest — no harness-specific runtime. Any agent that can:
-
-1. Load markdown files as system / skill context (so `SKILL.md` reaches the model)
-2. Read / write files (so `MANIFEST.md`, inventories, and reports persist)
-3. Call a browser automation MCP (Chrome MCP / Playwright MCP / equivalent)
-
-…can run it. Copy or symlink this directory into wherever your harness expects skills:
-
-```bash
-git clone https://github.com/leosssvip-dot/website-replication-skill.git \
-  <your-harness-skill-dir>/website-replication-skill
-```
-
-Tested concretely on Claude Code and OpenAI Codex. Other harnesses are expected to work but have not been verified — please open an issue with results if you try one.
-
-#### Project-scoped install
-
-Drop the directory under `.claude/skills/` or `.codex/skills/` (or your harness's equivalent) inside a specific repo to make the skill available only for that project.
+Review the checkout, then run `python3 -I install.py`. Use `--update` after reviewing a newer revision. Invoke explicitly with `$website-replication-skill`. See [the Korean guide](README.ko.md).
 
 ### Usage
 
@@ -281,7 +238,7 @@ skill 强制执行**证据脱敏**：cookies、auth headers、tokens、客户数
 
 只读观察可以直接进行；可逆测试变化必须记录原值并恢复。外发消息、发布、删除、计费或权限变更、私域数据导出属于后果性动作：除非用户明确授权具体动作与目标、确认后果，并提供安全测试环境，否则必须在最终提交前停止。确认界面必须重新枚举，最终提交控件要单独记为未 probe 的 `blocked:` 行。时间紧、泛化的“全部点一遍”和看似一次性的测试数据都不是授权。
 
-鉴权始终由用户掌控：使用获批的已登录浏览器连接、由用户本人登录的全新专用 profile，或“用户操作、agent 观察”。绝不复制浏览器 profile，也不接收密码、cookie、auth header、token、session 导出、一次性链接或 magic link。
+鉴权始终由用户掌控：仅使用全新专用测试 profile 和合成数据。绝不复制浏览器 profile，也不接收密码、cookie、auth header、token、session 导出、一次性链接或 magic link。
 
 ### 依赖
 
@@ -348,50 +305,7 @@ website-replication-skill/
 
 ### 安装
 
-#### Claude Code
-
-```bash
-mkdir -p ~/.claude/skills
-git clone https://github.com/leosssvip-dot/website-replication-skill.git \
-  ~/.claude/skills/website-replication-skill
-```
-
-> 想自定义？fork 后用你自己仓库的 URL 替换上面的地址即可。
-
-之后向 Claude 说"audit 这个网站，产出 parity plan"之类的话即可触发；也可在 skill picker 中显式调用。
-
-#### OpenAI Codex
-
-```bash
-mkdir -p ~/.codex/skills
-git clone https://github.com/leosssvip-dot/website-replication-skill.git \
-  ~/.codex/skills/website-replication-skill
-```
-
-> 想自定义？fork 后用你自己仓库的 URL 替换上面的地址即可。
-
-在 Codex CLI / IDE 输入 `$website-replication-skill` 显式调用。隐式调用由 `agents/openai.yaml` 启用。
-
-#### 其它 agent 框架
-
-Skill 本体是纯 markdown + JS 枚举脚本 + YAML manifest，没有 harness 专属 runtime。只要你的 agent 能：
-
-1. 把 markdown 文件作为 system / skill 上下文加载（让 `SKILL.md` 能被模型读到）
-2. 读写文件（让 `MANIFEST.md`、inventory、报告能持久化）
-3. 调用浏览器自动化 MCP（Chrome MCP / Playwright MCP / 同类）
-
-就能跑。把目录 clone / symlink 到 harness 期望的 skill 目录即可：
-
-```bash
-git clone https://github.com/leosssvip-dot/website-replication-skill.git \
-  <你的-harness-skill-目录>/website-replication-skill
-```
-
-Claude Code 与 OpenAI Codex 已实测可用；其它 harness 预期可用但未验证 —— 跑通了欢迎开 issue 反馈。
-
-#### 项目级安装
-
-把目录放进具体仓库的 `.claude/skills/` 或 `.codex/skills/`（或你 harness 的等价目录），skill 只在该项目下可用。
+审查代码后运行 `python3 -I install.py`，更新时加 `--update`。仅允许显式调用。详见[韩文指南](README.ko.md)。
 
 ### 使用
 

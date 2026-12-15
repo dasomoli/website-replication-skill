@@ -12,8 +12,8 @@
 //   - you want a stable, diff-friendly artefact across re-runs.
 //
 // Output:
-//   - bounded markdown stashed at window.__domDistill
-//   - a small console summary (never the evidence body)
+//   - bounded markdown returned to the caller
+//   - no console or window evidence copy
 //   - return value: { bytes, nodesEmitted, truncated, output }
 //
 // Free-form text and form values are omitted by default. Use a browser-native
@@ -44,9 +44,7 @@ function distill({
   maxTextLen = boundedInteger(maxTextLen, 60, 1, 200);
   maxDepth = boundedInteger(maxDepth, 10, 1, 20);
   maxNodes = boundedInteger(maxNodes, 2000, 1, 5000);
-  rootSelector = typeof rootSelector === 'string' && rootSelector.length <= 200
-    ? rootSelector
-    : 'body';
+
   collapseWrappers = collapseWrappers !== false;
   includeText = includeText === true;
   maxOutputBytes = Number.isFinite(Number(maxOutputBytes))
@@ -82,10 +80,11 @@ function distill({
   ]);
 
   let budget = maxNodes;
-  let root = document.body;
-  try {
-    root = document.querySelector(rootSelector) || document.body;
-  } catch (_) {}
+  if (typeof rootSelector !== 'string' || !rootSelector.trim() || rootSelector.length > 200) throw Error('Invalid scope');
+  const matches = document.querySelectorAll(rootSelector);
+  if (matches.length !== 1) throw Error('Scope must identify exactly one element');
+  const root = matches[0];
+  if (includeText && (root === document.body || root === document.documentElement || root.closest?.('form, [contenteditable], textarea, input, [role="textbox"]'))) throw Error('Text requires a narrow public scope');
 
   function truncate(s, n) {
     s = sanitizeText(s).replace(/\s+/g, ' ').trim();
@@ -98,7 +97,9 @@ function distill({
       .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
       .replace(/\b(token|session|auth|key)=([^\s&]+)/gi, '$1=[redacted]')
       .replace(/\b[A-Za-z0-9_-]{24,}\b/g, '[redacted-token]')
-      .replace(/[|`]/g, '/')
+      .replace(/https?:\/\/[^\s]+/gi, '[link]')
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu,' ')
+      .replace(/[<>\[\]()!`|]/g, '/')
       .replace(/[\r\n]+/g, ' ')
       .trim();
   }
@@ -139,6 +140,7 @@ function distill({
   function safeUrl(v) {
     try {
       const u = new URL(v, location.href);
+      if (!['https:', 'http:'].includes(u.protocol)) return '(redacted-url)';
       const prefix = u.origin === location.origin ? '' : u.origin;
       return sanitizeText(`${prefix}${redactPath(u.pathname)}`).slice(0, 120);
     } catch (_) {
@@ -180,6 +182,7 @@ function distill({
 
     const tag = node.tagName.toLowerCase();
     if (DROP_TAGS.has(tag)) return null;
+    if (includeText && (['textarea','input','select','option','form'].includes(tag) || node.isContentEditable || node.getAttribute('role') === 'textbox')) return null;
     if (isHidden(node)) return null;
 
     budget--;
@@ -287,9 +290,6 @@ function distill({
     result = makeResult();
   }
 
-  console.log(`DOM distill ready: ${bytes} bytes · ${nodesEmitted} nodes${finalTruncated ? ' · TRUNCATED' : ''}`);
-  window.__domDistill = out;
-  window.__domDistillMeta = { bytes, nodesEmitted, truncated: finalTruncated };
   return result;
 }
 

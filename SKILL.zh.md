@@ -1,3 +1,5 @@
+> 此页保留上游背景资料。加固版仅遵循 [SKILL.md](SKILL.md)。只能使用独立测试账号，禁止使用个人会话或保存原始 HTML。
+
 # Website Replication（中文导读）
 
 > 这份文件是 [SKILL.md](SKILL.md) 的人类阅读版导读，覆盖安全边界、Workflow、Evidence Safety、Configuration 与 Troubleshooting。**Agent 加载的是英文版 SKILL.md**，这里仅为使用方查阅方便。
@@ -33,7 +35,7 @@
 
 安全方式按优先级选择：
 
-1. 使用用户已经明确批准、且由浏览器连接器直接提供的登录态页面。
+1. 仅使用独立的测试账号和合成数据。
 2. 启动一个**全新的专用浏览器 profile**，由用户本人在其中登录；agent 不查看或转存凭证。
 3. 自动化无法接管时，由用户操作，agent 通过截图或共享画面观察。
 4. 以上方式都不可用时标 `blocked`，不要索取任何会话材料，也不要复制默认 profile。

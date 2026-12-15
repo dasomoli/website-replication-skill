@@ -129,7 +129,7 @@ function createDocument(children) {
       return body.querySelectorAll(selector)[0] || null;
     },
     querySelectorAll(selector) {
-      return body.querySelectorAll(selector);
+      return selector === 'body' ? [body] : body.querySelectorAll(selector);
     },
     createTreeWalker(rootElement) {
       const nodes = descendants(rootElement);
@@ -188,11 +188,12 @@ function checkEnumerationSelectorsAndNativeControls() {
     element('button', {}, `Public label padding before token ${'PARTIALSECRETLEAK'.repeat(3)}`),
     element('details', {}, '', [element('summary', {}, 'Native disclosure')]),
   ]);
-  const { context } = runBrowserScript('references/dom-enumeration.js', document, {
+  const { context, result } = runBrowserScript('references/dom-enumeration.js', document, {
     location: { href: 'https://example.test/magic/abc123?session=TEST_SECRET', origin: 'https://example.test' },
   });
-  const inventory = context.__interactiveInventory;
-  assert(inventory.includes('Native disclosure'), 'enumeration should include native <summary> controls');
+  const inventory = result.output;
+  assert(context.__interactiveInventory === undefined, 'inventory must not be stored on window');
+  assert(inventory.includes('summary'), 'enumeration should include native <summary> controls');
   for (const selector of inventorySelectors(inventory)) {
     assert(document.querySelectorAll(selector).length === 1, `generated selector should resolve exactly once: ${selector}`);
   }
@@ -213,7 +214,8 @@ function checkEnumerationBounds() {
   const { context, result, logs } = runBrowserScript('references/dom-enumeration.js', document, {
     __websiteReplicationInventoryOptions: { limit: 1, rootSelector: '#attacker-scope' },
   });
-  const inventory = context.__interactiveInventory;
+  const inventory = result.output;
+  assert(context.__interactiveInventory === undefined, 'inventory must not be stored on window');
   const rowCount = inventorySelectors(inventory).length;
   assert(rowCount === 500, `page-owned options must not reduce the initial certified inventory; expected 500 rows, got ${rowCount}`);
   assert(/505 visible candidates/.test(inventory), 'enumeration should report the full candidate count');
@@ -239,13 +241,13 @@ function checkEnumerationUsesOnlyInstalledHookForScopedRuns() {
   const { context, result } = runBrowserScript('references/dom-enumeration.js', document, {
     __websiteReplicationInventoryOptions: { rootSelector: '#scope', limit: 1 },
   });
-  assert(context.__interactiveInventoryMeta.candidates === 2, 'initial enumeration should ignore page-owned scope options');
+  assert(result.candidates === 2, 'initial enumeration should ignore page-owned scope options');
   const hookName = result.hookName;
   assert(result.hookInstalled === true && hookName, 'enumeration should return an agent-callable hook name');
-  context.__interactiveInventoryMeta.hookName = 'attackerChosenHook';
+  context.__interactiveInventoryMeta = {hookName:'attackerChosenHook'};
   context.attackerChosenHook = () => 'attacker-controlled';
   const scoped = vm.runInContext(`globalThis[${JSON.stringify(hookName)}]({ rootSelector: "#scope", startIndex: 10 })`, context);
-  assert(context.__interactiveInventoryMeta.candidates === 1, 'installed hook should allow an explicit scoped enumeration');
+  assert(scoped.candidates === 1, 'installed hook should allow an explicit scoped enumeration');
   assert(scoped.output.includes('| i010 |'), 'installed hook should honor explicit startIndex despite page metadata tampering');
   for (const selector of inventorySelectors(scoped.output)) {
     assert(document.querySelectorAll(selector).length === 1, `scoped-run selector should remain globally unique: ${selector}`);
@@ -274,10 +276,11 @@ function checkEnumerationPreservesDocumentOrderAcrossControlTypes() {
     ...Array.from({ length: 505 }, (_, index) => element('button', { id: `button-${index}` }, `Action ${index}`)),
     element('a', { id: 'last-control', href: '/last' }, 'Last control'),
   ]);
-  const { context } = runBrowserScript('references/dom-enumeration.js', document, {
+  const { context, result } = runBrowserScript('references/dom-enumeration.js', document, {
     __websiteReplicationInventoryOptions: { limit: Infinity },
   });
-  const inventory = context.__interactiveInventory;
+  const inventory = result.output;
+  assert(context.__interactiveInventory === undefined, 'inventory must not be stored on window');
   assert(
     inventory.includes('#first-control'),
     'row cap should preserve document order instead of starving later selector categories'
@@ -292,20 +295,20 @@ function checkDistillPrivacyAndBounds() {
     element('div', {}, privateMarker),
   ]);
   const first = runBrowserScript('references/dom-distill.js', document);
-  const output = first.context.__domDistill;
+  const output = first.result.output;
   for (const marker of ['TEST_PRIVATE_VALUE', 'TEST_SHORT_TOKEN', privateMarker, 'person@example.test', 'abc123']) {
     assert(!output.includes(marker), `dom distill should redact private marker: ${marker}`);
   }
   assert(!output.includes('?session='), 'dom distill metadata should strip location query strings');
 
   const publicStatus = runBrowserScript('references/dom-distill.js', createDocument([
-    element('div', { role: 'status' }, 'Ready person@example.test'),
+    element('div', { role: 'status', id: 'status' }, 'Ready person@example.test'),
   ]), {
     __websiteReplicationDistillOptions: { includeText: true },
   });
-  assert(!publicStatus.context.__domDistill.includes('Ready'), 'page-owned globals must not enable free-form text capture');
+  assert(!publicStatus.result.output.includes('Ready'), 'page-owned globals must not enable free-form text capture');
   assert(publicStatus.result.hookInstalled === true && publicStatus.result.hookName, 'dom distill should install an explicit agent-callable hook');
-  const scopedStatus = vm.runInContext(`globalThis[${JSON.stringify(publicStatus.result.hookName)}]({ rootSelector: "body", includeText: true, maxNodes: Infinity, maxDepth: Infinity })`, publicStatus.context);
+  const scopedStatus = vm.runInContext(`globalThis[${JSON.stringify(publicStatus.result.hookName)}]({ rootSelector: "#status", includeText: true, maxNodes: Infinity, maxDepth: Infinity })`, publicStatus.context);
   assert(scopedStatus.output.includes('Ready'), 'dom distill should support explicit text capture for scoped public status changes');
   assert(!scopedStatus.output.includes('person@example.test'), 'opt-in text capture should still redact email-shaped text');
   assert(scopedStatus.bytes <= 50_000, 'explicit distill options must retain the hard output cap');
@@ -333,4 +336,21 @@ checkEnumerationReturnIgnoresLockedPageMirrors();
 checkEnumerationPreservesDocumentOrderAcrossControlTypes();
 checkDistillPrivacyAndBounds();
 
+for (const name of ['dom-distill','dom-enumeration','design-tokens']) {
+  const document = createDocument([element('div', {}, 'PRIVATE_TEXT'),element('div', {}, 'PRIVATE_TEXT')]);
+  const {context, result, logs} = runBrowserScript('references/' + name + '.js', document, {
+    location: {href:'https://example.test/private?session=FAKE_QUERY#FAKE_HASH', origin:'https://example.test'}
+  });
+  assert(!/FAKE_QUERY|FAKE_HASH|PRIVATE_TEXT/.test(result.output), 'private content leaked');
+  assert(logs.length === 0 && !context.__designTokens && !context.__domDistill && !context.__interactiveInventory, 'unexpected evidence mirror');
+  if (name === 'design-tokens') {
+    assert(!result.output.includes('/private'), 'design output must not contain URL paths');
+    continue;
+  }
+  for (const rootSelector of ['#missing','div', ...(name === 'dom-distill' ? ['body'] : [])]) {
+    let rejected = false;
+    try { context[result.hookName]({rootSelector,includeText:true}); } catch { rejected = true; }
+    assert(rejected, 'missing, ambiguous or overbroad text scope must fail closed');
+  }
+}
 console.log('Browser helper validation passed');
