@@ -17,11 +17,13 @@ Lives at `audit/<site-slug>/MANIFEST.md`. One row per unique `URL × Viewport ×
 - **Snapshot / DOM** — paths relative to `audit/<site-slug>/`. DOM dump is optional but strongly recommended. Empty for `blocked`.
 - **Notes** — brief operational context such as page version, `redesigned since <date>`, `blocked: paid`, or `iframe content excluded`. Exclude emails, account/customer identifiers, private route data, credentials, tokens, session artifacts, and one-time URLs.
 
+Authenticated evidence is single-use. Never reuse it across runs or accounts.
+
 ## Lookup protocol (mandatory, Workflow step 1)
 
 Before capturing any `URL × Viewport × Auth` combination:
 
-1. Read this file. If a matching row exists and `Last Captured` is within the cache window (default 30 days; see SKILL.md *Configuration*), **reuse** the stored snapshot and DOM. Tag the report's evidence row `observed (cached from <Last Captured>)`.
+1. Read this file. Only for anonymous public evidence within the same project, if a matching row exists and `Last Captured` is within the cache window (default 30 days; see SKILL.md *Configuration*), **reuse** the stored snapshot and DOM. Tag the report's evidence row `observed (cached from <Last Captured>)`.
 2. Otherwise capture fresh. Append a new row, or update `Last Captured` / `Snapshot` / `DOM` on the existing row.
 3. Never reuse network traces — those live in `network/<date>/` and are always fresh.
 

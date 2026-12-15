@@ -21,7 +21,7 @@ The enumeration script writes the header + element rows. You fill in the `Region
 - **ID** — stable for the duration of the audit. Format `i<3-digit>` from enumeration order. Re-enumeration after state changes appends new IDs (`i012`, `i013` ...); old IDs keep their meaning.
 - **Selector** — best-effort unique selector. Priority: safe non-sensitive `#id` → safe `data-testid` / `data-test` / `data-test-id` → safe short `[aria-label=...]` → structural CSS path. Private, token-like, long, or Markdown-breaking identities are never emitted. Every emitted selector must resolve to exactly one visible candidate in the captured state.
 - **Tag** — element tag, with `[role=*]` suffix when an ARIA role is set.
-- **Label / aria-label** — short description derived from `aria-label`, `title`, short visible text, or `name`. Form values are omitted and common email/token forms are redacted, but all evidence still requires PII review.
+- **Label / aria-label** — short description derived from `aria-label`, `title`, `name`, or a placeholder. Form values are omitted and common email/token forms are redacted, but all evidence still requires PII review.
 - **Disabled** — `yes` if `disabled` attribute or `aria-disabled="true"`; empty otherwise.
 - **Bounding box** — `x,y w×h` in CSS pixels. Useful for spotting offscreen / hidden elements and for grouping by screen region.
 - **Region** — semantic `Z*` region ID from the Page Region Relationship Model. Use `Z0` only for global shell or out-of-scope chrome.

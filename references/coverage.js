@@ -17,7 +17,7 @@
 // is below threshold (default 90%), OR un-probed elements lack a structured
 // `blocked: <reason>` result.
 
-const fs = require('fs');
+const readEvidence = require('./safe-input.cjs');
 const path = require('path');
 const HARD_OUTPUT_BYTES = 50_000;
 
@@ -49,7 +49,7 @@ if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
   process.exit(2);
 }
 
-const content = fs.readFileSync(file, 'utf8');
+const content = readEvidence(file);
 const lines = [];
 let inFence = false;
 for (const line of content.split('\n')) {

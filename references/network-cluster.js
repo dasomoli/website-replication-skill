@@ -3,7 +3,7 @@
 //
 // Runtime: Node.js
 // Usage:
-//   node references/network-cluster.js < network-log.txt
+//   Use a private, redacted log file under audit/.
 //   node references/network-cluster.js audit/<site>/network/<date>/requests.txt
 //
 // Reads lines containing "METHOD URL [status]" tuples (the standard
@@ -19,14 +19,14 @@
 // Output: markdown table sorted by count desc + a "Notable patterns" block,
 // capped at 500 rows / 50KB with an explicit TRUNCATED marker.
 
-const fs = require('fs');
+const readEvidence = require('./safe-input.cjs');
 const HARD_ROW_LIMIT = 500;
 const HARD_OUTPUT_BYTES = 50_000;
 
 function readInput() {
   const file = process.argv[2];
-  if (file) return fs.readFileSync(file, 'utf8');
-  return fs.readFileSync(0, 'utf8');
+  if (file) return readEvidence(file);
+  throw Error('Provide a file under audit/');
 }
 
 const input = readInput();

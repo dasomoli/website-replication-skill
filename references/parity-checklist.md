@@ -123,7 +123,7 @@ Mark claim source: `observed`, `documented`, or `inferred`.
 - The raw evidence root is outside Git or passes `git check-ignore -q -- <raw-root>` in its containing worktree; only a separately reviewed and sanitized copy outside it may be published.
 - Raw evidence excludes cookies, auth headers, session IDs, tokens, one-time URLs, account identifiers, customer data, uploaded contents, and private messages.
 - Network evidence uses auth class and redacted shapes instead of full headers or full payloads.
-- Authentication is user-controlled through an approved existing browser connection, a fresh dedicated profile where the user logs in directly, or user-drives/agent-observes; profiles and credential/session/magic-link material are never transferred.
+- Authentication is user-controlled through a fresh dedicated test profile where the user signs in directly; profiles and credential/session/magic-link material are never transferred.
 - Paid/auth-only states that cannot be accessed safely, and consequential final actions lacking authorization or a safe test environment, are marked `blocked`.
 - Implementation recommendations distinguish facts from assumptions and include confidence.
 
